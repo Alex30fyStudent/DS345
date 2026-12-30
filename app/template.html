@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS345 Touchpad Mapper</title>
+<style>
+:root{--bg:#eceff3;--card:#fff;--ink:#17202c;--dim:#566273;--line:#c6ced9;--pad:#dde3eb;--acc:#1f57c3;--accink:#fff;--warn:#8a4b00;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e8edf4;--dim:#9dabbd;--line:#38434f;--pad:#262f3b;--acc:#7ba6ff;--accink:#0d1628;--warn:#ffc072;--err:#ff9d94}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.6rem;margin:0}h2{font-size:1.1rem;margin:0 0 12px}
+p{margin:4px 0 0}.dim{color:var(--dim)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:20px}
+.pad{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:14px;align-items:center;background:var(--pad);border:2px solid var(--line);border-radius:22px 22px 44px 44px;padding:20px 24px}
+.pad .c{grid-column:2}.pad .l{grid-column:1}.pad .r{grid-column:3}
+.zones{display:grid;grid-template-columns:1fr 1fr 1fr;border:2px solid var(--line);background:var(--pad);border-radius:14px;overflow:hidden}
+.zones label{padding:12px 14px}.zones label+label{border-left:2px dashed var(--line)}
+.zones select{border-color:var(--dim)}
+section h2:not(:first-child){margin-top:22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs+h2{margin-top:20px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.bar{height:16px;border-radius:8px;border:1px solid var(--line);margin:4px 0 14px;background:#000}
+input[type=color]{display:block;width:100%;height:42px;margin-top:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.two+.two{margin-top:16px}[hidden]{display:none!important}
+label{display:block;font-size:.9rem;font-weight:600}
+select,input[type=file]{width:100%;margin-top:4px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+.pad select{border-color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.warn{color:var(--warn)}.err{color:var(--err)}
+ul{margin:8px 0 0;padding-left:20px}
+@media(max-width:560px){.pad{grid-template-columns:1fr 1fr;border-radius:18px;padding:16px}.pad .c{grid-column:1/-1}.pad .r{grid-column:2}.zones label{padding:10px 8px}.zones select{padding:8px 4px}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>DS345 Touchpad Mapper</h1>
+<p class="dim">Choose what each touchpad action presses on the PS3 and how the lightbar shines, then create the plugin.</p>
+
+<section>
+<div class="tabs" role="group" aria-label="Controller">
+<button data-t="0" aria-pressed="true">DualSense (PS5)</button><button data-t="1" aria-pressed="false">DualShock 4 (PS4)</button>
+</div>
+<h2>Swipe</h2>
+<div class="pad">
+<div class="c"><label>Swipe up<select data-k="up"></select></label></div>
+<div class="l"><label>Swipe left<select data-k="left"></select></label></div>
+<div class="r"><label>Swipe right<select data-k="right"></select></label></div>
+<div class="c"><label>Swipe down<select data-k="down"></select></label></div>
+</div>
+<h2>Click (press the pad in)</h2>
+<div class="zones">
+<label>Left<select data-k="cl"></select></label>
+<label>Center<select data-k="cc"></select></label>
+<label>Right<select data-k="cr"></select></label>
+</div>
+<h2>Tap (touch lightly)</h2>
+<div class="zones">
+<label>Left<select data-k="tl"></select></label>
+<label>Center<select data-k="tc"></select></label>
+<label>Right<select data-k="tr"></select></label>
+</div>
+<p class="dim">The PS button always works as the PS button. The mute button is not changed.</p>
+<h2>Lightbar</h2>
+<div class="bar" id="bar" role="img" aria-label="Lightbar preview"></div>
+<label>Pattern<select id="lm"></select></label>
+<p class="dim" id="lnote"></p>
+<div class="two" style="margin-top:16px">
+<label id="l1">Color 1<input type="color" id="c1"></label>
+<label id="l2">Color 2<input type="color" id="c2"></label>
+</div>
+<div class="two">
+<label id="lb">Brightness: <span id="bo"></span><input type="range" id="bright" min="10" max="100" step="5"></label>
+<label id="lp">One round: <span id="po"></span><input type="range" id="period" min="500" max="10000" step="250"></label>
+</div>
+<div class="row"><button id="copy"></button></div>
+</section>
+
+<section>
+<h2>Feel</h2>
+<div class="two">
+<label>Swipe length: <span id="so"></span><input type="range" id="swipe" min="150" max="800" step="50"></label>
+<label>Button hold: <span id="ho"></span><input type="range" id="hold" min="40" max="300" step="10"></label>
+</div>
+<p class="dim">A tap or swipe holds its button for this long. Raise it if a slow game misses presses. A finger that moves never counts as a tap.</p>
+</section>
+
+<section>
+<h2>Your boot_plugins.txt (recommended)</h2>
+<p class="dim">Copy <code>/dev_hdd0/boot_plugins.txt</code> from your PS3 and choose it here. The app adds the plugin and keeps your other plugins, such as webMAN MOD.</p>
+<input type="file" id="boot" accept=".txt" aria-label="Your boot_plugins.txt">
+<p id="bootmsg" role="status"></p>
+</section>
+
+<section>
+<h2>Create the plugin</h2>
+<ul>
+<li>Experimental: tested on one PS3 with CFW so far, not on qCFW.</li>
+<li>Touchpad mappings and lightbar patterns do not work inside PS2 games.</li>
+</ul>
+<div class="row"><button class="go" id="go">Create plugin ZIP</button><button id="reset">Reset mappings</button></div>
+<p id="msg" role="status"></p>
+</section>
+</main>
+<script>
+"use strict";
+const FILES = /*FILES*/{};
+const CFG_OFF = /*CFG_OFF*/0;
+const DIR = "/dev_hdd0/plugins/ds45pad/";
+const LINE = DIR + "ds45pad_vsh.sprx";
+/* index = DS45_MAP_* in src/map.h */
+const BTN = ["Nothing","Cross ✕","Circle ○","Square □","Triangle △","L1","R1","L2","R2","L3","R3","Start","Select","PS button","D-pad up","D-pad right","D-pad down","D-pad left"];
+/* order = the bytes of struct ds5g_map */
+const KEYS = [["cl","Click left"],["cc","Click center"],["cr","Click right"],["tl","Tap left"],["tc","Tap center"],["tr","Tap right"],["up","Swipe up"],["right","Swipe right"],["down","Swipe down"],["left","Swipe left"]];
+const PADS = ["DualSense", "DualShock 4"];
+const MAP = [12,12,12,12,12,12,4,2,1,3];
+/* order = LIGHT_* in src/kernel/ds5k.h: name, colors used, brightness, speed, note */
+const LIGHT = [
+  ["Player color (as now)", 0, 0, 0, "Player 1 blue, 2 red, 3 green, 4 pink, 5 orange, 6 cyan. The lightbar code is not used."],
+  ["Off", 0, 0, 0, ""], ["One color", 1, 1, 0, ""], ["Breathe", 1, 1, 1, "Fades in and out."],
+  ["Blink", 1, 1, 1, "On and off."], ["Fade between two colors", 2, 1, 1, ""], ["Switch between two colors", 2, 1, 1, ""],
+  ["Rainbow", 0, 1, 1, ""], ["Battery level", 0, 1, 0, "Green is full, yellow is half, red is empty. The preview shows all three."]];
+const LDEF = () => ({mode: 0, bright: 100, period: 3000, c: ["#0050ff", "#ff0050"]});
+const DEF = () => ({maps: [MAP.slice(), MAP.slice()], light: [LDEF(), LDEF()], swipe: 350, hold: 80});
+const $ = id => document.getElementById(id);
+const sel = k => document.querySelector(`[data-k=${k}]`);
+let bootText = null;
+
+LIGHT.forEach((l, i) => $("lm").add(new Option(l[0], i)));
+for (const s of document.querySelectorAll("[data-k]")) BTN.forEach((b, i) => s.add(new Option(b, i)));
+
+let v, tab = 0;
+function show() {
+  KEYS.forEach(([k], i) => sel(k).value = v.maps[tab][i]);
+  $("swipe").value = v.swipe; $("hold").value = v.hold;
+  $("so").textContent = Math.round(v.swipe / 19.2) + "% of the pad width";
+  $("ho").textContent = v.hold + " ms";
+  const l = v.light[tab], [, colors, bright, speed, note] = LIGHT[l.mode];
+  $("lm").value = l.mode; $("c1").value = l.c[0]; $("c2").value = l.c[1];
+  $("bright").value = l.bright; $("period").value = l.period;
+  $("bo").textContent = l.bright + "%"; $("po").textContent = l.period / 1000 + " s";
+  $("l1").hidden = colors < 1; $("l2").hidden = colors < 2; $("lb").hidden = !bright; $("lp").hidden = !speed;
+  $("lnote").textContent = note;
+  document.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === tab));
+  $("copy").textContent = `Copy these to the ${PADS[1 - tab]}`;
+}
+function save() { try { localStorage.setItem("ds35v2", JSON.stringify(v)); } catch (e) {} }
+function valid(o) {
+  const n = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
+  return o && Array.isArray(o.maps) && o.maps.length === 2 &&
+    o.maps.every(m => Array.isArray(m) && m.length === KEYS.length && m.every(x => n(x, 0, BTN.length - 1))) &&
+    Array.isArray(o.light) && o.light.length === 2 && o.light.every(l => l && n(l.mode, 0, LIGHT.length - 1) &&
+      n(l.bright, 10, 100) && n(l.period, 500, 10000) && Array.isArray(l.c) && l.c.length === 2 && l.c.every(x => /^#[0-9a-f]{6}$/i.test(x))) &&
+    n(o.swipe, 150, 800) && n(o.hold, 40, 300);
+}
+try { v = JSON.parse(localStorage.getItem("ds35v2")); if (v && !v.light) v.light = [LDEF(), LDEF()]; } catch (e) {}
+if (!valid(v)) v = DEF();
+show();
+document.addEventListener("input", e => {
+  if (e.target.type === "file") return;
+  KEYS.forEach(([k], i) => v.maps[tab][i] = +sel(k).value);
+  v.swipe = +$("swipe").value; v.hold = +$("hold").value;
+  v.light[tab] = {mode: +$("lm").value, bright: +$("bright").value, period: +$("period").value, c: [$("c1").value, $("c2").value]};
+  $("msg").textContent = ""; show(); save();
+});
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = +b.dataset.t; show(); });
+$("copy").onclick = () => { v.maps[1 - tab] = v.maps[tab].slice(); v.light[1 - tab] = {...v.light[tab], c: v.light[tab].c.slice()}; save(); $("copy").textContent = "Copied"; };
+$("reset").onclick = () => { v = DEF(); show(); save(); };
+
+/* preview: the same steps as ds5g_light() in src/kernel/ds5g.c */
+const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+function preview(ms) {
+  const l = v.light[tab], [a, b] = l.c.map(rgb), off = [0, 0, 0];
+  const p = ms % l.period / l.period, tri = p < .5 ? 2 * p : 2 - 2 * p, half = p < .5 ? 0 : 1;
+  const mix = (x, y, f) => `rgb(${x.map((c, i) => Math.round((c * (1 - f) + y[i] * f) * l.bright / 100))})`;
+  const hue = [0, 1, 2].map(i => 255 * Math.min(1, Math.max(0, 2 - Math.abs((p * 6 - 2 * i + 9) % 6 - 3))));
+  $("bar").style.background = ["#00f", "#000", mix(a, a, 0), mix(off, a, tri), mix(a, off, half), mix(a, b, tri), mix(a, b, half), mix(hue, hue, 0),
+    `linear-gradient(90deg, ${[[255, 0, 0], [255, 255, 0], [0, 255, 0]].map(c => mix(c, c, 0))})`][l.mode];
+}
+(function frame(ms) { preview(ms); requestAnimationFrame(frame); })(0);
+
+$("boot").onchange = async e => {
+  const f = e.target.files[0], m = $("bootmsg");
+  bootText = null; m.className = ""; m.textContent = "";
+  if (!f) return;
+  const t = f.size < 65536 ? await f.text() : "\0";
+  if (/[^\t\r\n\x20-\x7e]/.test(t.replace(/^\ufeff/, ""))) {
+    m.className = "err"; m.textContent = "This is not a plain text plugin list. Choose boot_plugins.txt."; return;
+  }
+  bootText = t.replace(/^\ufeff/, "");
+  const n = bootText.split(/\r?\n/).filter(l => /^\s*\/.*\.sprx\s*$/i.test(l) && l.trim() !== LINE).length;
+  m.textContent = `Loaded. ${n} other plugin${n === 1 ? "" : "s"} will be kept.`;
+};
+
+function mergeBoot(t) {
+  const nl = t.includes("\r\n") ? "\r\n" : "\n";
+  const lines = t.split(/\r?\n/).filter(l => l.trim() !== LINE);
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return [...lines, LINE, ""].join(nl);     /* last: loads after webMAN MOD */
+}
+const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+const text = s => new TextEncoder().encode(s);
+
+/* struct ds5g_cfg (src/kernel/ds5k.h), big endian */
+function patch(img) {
+  const d = new DataView(img.buffer), o = CFG_OFF;
+  if (img.length !== 0x2000) throw Error("The touch payload is damaged.");
+  img.set(text("DS35CFG3"), o);
+  v.maps.forEach((m, i) => img.set(m, o + 8 + 10 * i));
+  d.setUint16(o + 28, v.swipe); d.setUint16(o + 30, v.hold);
+  v.light.forEach((l, i) => {
+    const q = o + 32 + 10 * i;
+    img.set([l.mode, Math.round(l.bright * 2.55)], q);
+    d.setUint16(q + 2, l.period);
+    img.set([...rgb(l.c[0]), ...rgb(l.c[1])], q + 4);
+  });
+  return img;
+}
+
+const CRC = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n >>> 0; });
+function crc(b) { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; }
+function zip(list) {          /* stored, no compression */
+  const out = [], dir = []; let off = 0, dl = 0;
+  for (const [name, data] of list) {
+    const n = text(name), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46)), sum = crc(data);
+    h.setUint32(0, 0x504B0304); h.setUint16(4, 20, true); h.setUint16(12, 0x21, true); h.setUint32(14, sum, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true);
+    c.setUint32(0, 0x504B0102); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(14, 0x21, true); c.setUint32(16, sum, true);
+    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+    out.push(h, n, data); dir.push(c, n); off += 30 + n.length + data.length; dl += 46 + n.length;
+  }
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x504B0506); e.setUint16(8, list.length, true); e.setUint16(10, list.length, true); e.setUint32(12, dl, true); e.setUint32(16, off, true);
+  return new Blob([...out, ...dir, e], {type: "application/zip"});
+}
+
+function readme() {
+  const boot = bootText !== null
+    ? "3. Copy dev_hdd0/boot_plugins.txt from this ZIP to /dev_hdd0/ (it has your old plugins\n   plus this one). boot_plugins_BACKUP.txt is your old file: keep it."
+    : "3. Open /dev_hdd0/boot_plugins.txt from your PS3 (keep a backup) and add this as the LAST line:\n   " + LINE + "\n   If the file does not exist, create it with only that line.";
+  return `DS345 - DualSense and DualShock 4 touchpad plugin
+
+EXPERIMENTAL: tested on one PS3 with CFW so far, not on qCFW.
+
+Your mapping
+  ${"".padEnd(16)}${PADS[0].padEnd(16)}${PADS[1]}
+${KEYS.map(([, n], i) => "  " + (n + ":").padEnd(16) + BTN[v.maps[0][i]].padEnd(16) + BTN[v.maps[1][i]]).join("\n")}
+  ${"Lightbar:".padEnd(16)}${v.light.map(l => LIGHT[l.mode][0]).join(" / ")}
+  Swipe length ${v.swipe}, button hold ${v.hold} ms
+
+Install
+1. Prepare the recovery USB stick FIRST: format a stick as FAT32 and copy
+   recovery_usb/boot_plugins.txt (an empty file) to it. Do not plug it in yet.
+2. By FTP (webMAN MOD), copy the folder dev_hdd0/plugins/ds45pad to
+   /dev_hdd0/plugins/ on the PS3. Replace all files.
+   Safer first test: before step 3, load ds45pad_vsh.sprx ONCE with a plugin
+   manager such as webMAN MOD's. If it crashes, a restart clears it, because
+   the plugin is not in the boot list yet.
+${boot}
+4. Restart the PS3. Connect the controller by USB cable and press the PS button.
+
+If the PS3 does not start
+  Plug the recovery stick into the USB port closest to the right edge and
+  switch on: it should start without plugins. Then put your old
+  boot_plugins.txt back.
+
+If a controller stops working or the lightbar is wrong
+  Make a new ZIP with the pattern "Player color" for both controllers. It then
+  uses the original controller files, without the lightbar code.
+
+If the touchpad does nothing
+  Send the file /dev_hdd0/tmp/ds45pad_boot.txt from the PS3. Useful lines:
+    ds5k_skip_signature      this firmware's kernel is not supported
+    ds5g_hooked              the touchpad part is running
+  No such file at all: the main plugin did not start.
+
+To change the mapping later, make a new ZIP and replace all files in
+/dev_hdd0/plugins/ds45pad, then restart. boot_plugins.txt can stay as it is.
+
+Based on DualBridge (GPL-2.0): https://github.com/MrPrinceYL/DualBridge
+DS345 source: https://github.com/Alex30fyStudent/DS345
+`.replace(/\n/g, "\r\n");
+}
+
+function build() {
+  const p = "dev_hdd0/plugins/ds45pad/", list = [], set = {...FILES.base};
+  /* only a chosen lightbar pattern needs the changed controller files */
+  if (v.light.some(l => l.mode)) Object.assign(set, FILES.light);
+  for (const n in set) list.push([p + n, bytes(set[n])]);
+  list.push([p + "ds5g.bin", patch(bytes(FILES.touch))]);
+  if (bootText !== null) list.push(["dev_hdd0/boot_plugins.txt", text(mergeBoot(bootText))], ["boot_plugins_BACKUP.txt", text(bootText)]);
+  list.push(["recovery_usb/boot_plugins.txt", new Uint8Array()], ["README.txt", text(readme())]);
+  return zip(list);
+}
+$("go").onclick = () => {
+  const m = $("msg");
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(build()); a.download = "DS345-plugin.zip"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    m.className = ""; m.textContent = "DS345-plugin.zip created. Open README.txt inside it for the install steps.";
+  } catch (e) { m.className = "err"; m.textContent = "Could not create the ZIP: " + e.message; }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+*.o
+*.sym
+*.log
+*.prx
+*.bak*
+*.tmp
+obj/
+src/obj/
+.DS_Store
+Thumbs.db
+ds45pad_boot*.txt
+sdk_doc_chm/
+recovery/*ORIGINAL*
+
+# Sony SDK, scetool, keys: never commit
+sdk/
+*.7z
+re/
+ps2_netemu/scetool/*
+__pycache__/
+src/kernel/*.elf
+
+# PSL1GHT plugin build
+plugin/build/
+plugin/*.elf
+plugin/*.prx
