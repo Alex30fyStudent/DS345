@@ -318,6 +318,13 @@ the comments in [`src/kernel/`](src/kernel/).
 
 ## Credits
 
+DS345 exists because of these projects. Thank you!
+
+- [MrPrinceYL](https://github.com/MrPrinceYL): [DualBridge](https://github.com/MrPrinceYL/DualBridge), the project DS345 is built on.
+- [PS3DEV](https://github.com/ps3dev): [PSL1GHT](https://github.com/ps3dev/PSL1GHT) and the [ps3toolchain](https://github.com/ps3dev/ps3toolchain), the open SDK and compiler that build the DS345 plugin.
+
+The projects DualBridge was built on, from its own credits:
+
 - [domyno6773](https://github.com/domyno6773): [DualSense-PS3](https://github.com/domyno6773/DualSense-PS3) (DS45Pad), the project DualBridge started from.
 - [Dobridp](https://github.com/Dobridp): the original [DS45Pad](https://github.com/Dobridp/DS45Pad).
 - [OsirisX](https://github.com/OsirisX): [PS3xPAD](https://github.com/OsirisX/PS3xPAD).
@@ -326,4 +333,5 @@ the comments in [`src/kernel/`](src/kernel/).
 
 ## License
 
-GPL-2.0, see [LICENSE](LICENSE).
+GPL-2.0, see [LICENSE](LICENSE). Parts of PSL1GHT are used under the MIT
+license, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
