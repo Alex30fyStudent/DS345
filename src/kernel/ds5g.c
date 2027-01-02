@@ -1,6 +1,7 @@
 /*
  * DS345 touchpad overlay for the DualSense and DualShock 4 kernel report path:
- * three click zones, three tap zones and four swipes become PS3 buttons.
+ * three click zones, three tap zones and four swipes become PS3 buttons, and
+ * sticks and triggers get the user's dead zones and outer range.
  * DS345 addition, 2026-12-30; GPLv2, see LICENSE.
  *
  * Input layouts (Linux hid-playstation), from the first byte after the id
@@ -16,7 +17,6 @@
 #include "../gesture.h"
 #include "../map.h"
 
-#define PAD_THIRD 640               /* the touchpad is 1920 wide */
 #define DS4_PACKETS_USB 3
 #define DS4_PACKETS_BT  4
 
@@ -91,9 +91,9 @@ static void apply_map(u8 *e, u8 *t, u32 map)
 	}
 }
 
-static inline u32 zone(u32 x)
+static inline u32 zone(const struct ds5g_pad *p, u32 x)
 {
-	return x < PAD_THIRD ? 0 : x < 2 * PAD_THIRD ? 1 : 2;
+	return x < p->zone[0] * 8U ? 0 : x < p->zone[1] * 8U ? 1 : 2;
 }
 
 static inline u16 touch_x(const u8 *t)
@@ -103,15 +103,16 @@ static inline u16 touch_x(const u8 *t)
 
 /* one sample of both touch points; returns the button to press, if any */
 static __attribute__((noinline)) u8 feed(struct ds5g_ctx *c, struct ds5g_touch_slot *s,
-                                         const struct ds5g_map *m, const u8 *t, u64 now)
+                                         int type, const u8 *t, u64 now)
 {
+	const struct ds5g_map *m = &c->cfg.map[type];
 	int event = ds45_gesture_feed_min(&s->gesture, !(t[0] & 0x80), t[0] & 0x7F,
 	                                  touch_x(t), (u16)(t[2] >> 4 | t[3] << 4),
 	                                  (u32)(now / TB_PER_MS), !(t[4] & 0x80),
 	                                  c->cfg.swipe_min);
 
 	if (event == DS45_GESTURE_TAP)
-		return m->tap[zone(s->gesture.x)];
+		return m->tap[zone(&c->cfg.pad[type], s->gesture.x)];
 	if (event >= DS45_GESTURE_SWIPE_UP)     /* up, right, down, left */
 		return m->swipe[event - DS45_GESTURE_SWIPE_UP];
 	return DS45_MAP_NONE;
@@ -222,6 +223,17 @@ static void light_tick(struct ds5g_ctx *c, struct ds5g_touch_slot *s, int type, 
 		}
 }
 
+/* Before the touchpad: a gesture mapped to L2 or R2 is always a full press. */
+static __attribute__((noinline)) void response(const struct ds5g_pad *p, u8 *e, u8 *b, u8 *trig)
+{
+	int i;
+
+	for (i = 0; i < 2; i++) {
+		ds45_stick(e + 2 * i, &p->stick[i]);
+		ds45_trigger(trig + i, b + 1, (u8)(4 << i), &p->trigger);
+	}
+}
+
 /* In front of ds4k and ds5k: turns touchpad input into button bits of the same
  * report, which they and the kernel then handle like real buttons. The report
  * is changed in place: over USB the kernel queues the next read from here, so
@@ -230,7 +242,7 @@ long ds5g_report(u64 dev, u8 *buf, u64 len, u64 flag, u64 base)
 {
 	struct ds5g_ctx *c = ctx_of(base);
 	struct ds5g_touch_slot *s;
-	const struct ds5g_map *m;
+	const struct ds5g_pad *p;
 	const u8 *t;                         /* newest touch points */
 	u8 *e, *b, *trig, map = DS45_MAP_NONE, r;
 	u64 now;
@@ -251,14 +263,15 @@ long ds5g_report(u64 dev, u8 *buf, u64 len, u64 flag, u64 base)
 		goto out;
 
 	s = slot_of(c, dev);
-	m = &c->cfg.map[type];
+	p = &c->cfg.pad[type];
 	now = timebase();
 	light_tick(c, s, type, dev, now);
 	if (type == 0) {
 		b = e + 7;
 		trig = e + 4;
 		t = e + 32;
-		map = feed(c, s, m, t, now);
+		response(p, e, b, trig);
+		map = feed(c, s, type, t, now);
 	} else {
 		b = e + 4;
 		trig = e + 7;
@@ -266,9 +279,10 @@ long ds5g_report(u64 dev, u8 *buf, u64 len, u64 flag, u64 base)
 		if (n > (buf[0] == 0x01 ? DS4_PACKETS_USB : DS4_PACKETS_BT))
 			n = 0;
 		t = e + 34;
+		response(p, e, b, trig);
 		for (i = 0; i < n; i++) {    /* 0: nothing new on the touchpad */
 			t = e + 34 + 9 * i;
-			r = feed(c, s, m, t, now);
+			r = feed(c, s, type, t, now);
 			if (r)
 				map = r;
 		}
@@ -280,7 +294,7 @@ long ds5g_report(u64 dev, u8 *buf, u64 len, u64 flag, u64 base)
 		b[2] = (u8)(b[2] & ~0x02);
 		if (!s->clicked) {
 			s->clicked = 1;
-			s->click_map = m->click[zone(s->gesture.active ? s->gesture.last_x : touch_x(t))];
+			s->click_map = c->cfg.map[type].click[zone(p, s->gesture.active ? s->gesture.last_x : touch_x(t))];
 		}
 		s->gesture.cancelled = s->gesture.active;
 		map = DS45_MAP_NONE;
@@ -308,11 +322,13 @@ long payload_entry(u64 base, u64 *stubs)
 {
 	_Static_assert(DS5G_CTX_OFF + sizeof(struct ds5g_ctx) <= DS4P_CTX_OFF,
 	               "gesture context reaches ds4p's");
-	_Static_assert(sizeof(struct ds5g_cfg) == 56, "app/template.html writes it");
+	_Static_assert(sizeof(struct ds5g_cfg) == 72 && __builtin_offsetof(struct ds5g_cfg, pad) == 52,
+	               "app/template.html writes it");
 	struct ds5g_ctx *c = ctx_of(base);
 	u64 vt = DS5K_VTABLE;
 	u64 prev = U64(vt, DS5K_VT_REPORT);
 	struct ds4k_ctx *k4;
+	int i;
 
 	if (U64(DS5K_OPD_REPORT, 8) != DS5K_TOC)
 		return -1;
@@ -321,6 +337,13 @@ long payload_entry(u64 base, u64 *stubs)
 
 	if (c->cfg.magic != DS5G_CFG_MAGIC || !c->cfg.light[0].period || !c->cfg.light[1].period)
 		return -3;
+	for (i = 0; i < 2; i++) {            /* a bad range could divide by zero */
+		const struct ds5g_pad *p = &c->cfg.pad[i];
+
+		if (!ds45_range_ok(&p->stick[0]) || !ds45_range_ok(&p->stick[1]) ||
+		    !ds45_range_ok(&p->trigger) || p->zone[0] > p->zone[1])
+			return -3;
+	}
 
 	c->magic = DS5G_MAGIC;
 	c->base = base;

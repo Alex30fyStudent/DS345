@@ -131,6 +131,7 @@ void ds45_boot_mark_hex(const char *m, uint32_t v)
 #endif
 
 static int usb, ds4;
+static u8 st[4] = { 0x80, 0x80, 0x80, 0x80 }, l2;       /* sticks and L2 to send */
 
 /* one report; returns the kernel's view of the three button bytes, L2 above */
 static u32 rep(int touching, int x, int y, int click)
@@ -142,7 +143,9 @@ static u32 rep(int touching, int x, int y, int click)
 
 	memset(buf, 0, sizeof buf);
 	buf[0] = usb ? 0x01 : ds4 ? 0x11 : 0x31;
-	e[0] = e[1] = e[2] = e[3] = 0x80;
+	memcpy(e, st, 4);
+	e[ds4 ? 7 : 4] = l2;
+	b[1] = l2 ? 0x04 : 0;
 	b[0] = 0x08;                            /* d-pad released */
 	b[2] = click ? 0x02 : 0;
 	if (ds4)
@@ -287,6 +290,49 @@ static void test_light(u8 *ds5k, u8 *ds4k)
 	}
 }
 
+#define GOT(a, b, c, d) (got[1] == (a) && got[2] == (b) && got[3] == (c) && got[4] == (d))
+
+/* dividers, dead zones and outer range, changed in the running payload */
+static void test_response(void)
+{
+	struct ds5g_pad *p = ((struct ds5g_ctx *)(U64(DS5K_VTABLE, DS5K_VT_REPORT) -
+	                      __builtin_offsetof(struct ds5g_ctx, opd_report)))->cfg.pad;
+	struct ds5g_pad keep[2];
+	int i;
+
+	memcpy(keep, p, sizeof keep);
+	for (i = 0; i < 4; i++) {
+		usb = i & 1;
+		ds4 = i >> 1;
+		U16(dev, DEV_PID) = ds4 ? 0x09CC : 0x0CE6;
+		S32(dev, DEV_ID) = 20 + i;
+		memcpy(p, keep, sizeof keep);
+		st[0] = 3; st[1] = 250; st[2] = 131; st[3] = 77; l2 = 9;
+		assert(rep(0, 0, 0, 0) == 0x09000408 && GOT(3, 250, 131, 77));  /* off: untouched */
+
+		p[!ds4].zone[0] = p[!ds4].zone[1] = 0;          /* the other pad's: no effect */
+		p[!ds4].stick[0].dead = 40;
+		p[ds4] = (struct ds5g_pad){ { 30, 210 }, { { 0, 90 }, { 10, 100 } }, { 20, 80 } };
+		st[0] = 27; st[1] = 228; st[2] = 120; st[3] = 135; l2 = 51;
+		assert(rep(0, 0, 0, 0) == 0x08);                /* L2 inside its dead zone */
+		assert(GOT(16, 239, 128, 128));                 /* corner filled, right stick quiet */
+		st[0] = 0; st[1] = 128; st[2] = 255; st[3] = 128; l2 = 52;
+		assert(rep(0, 0, 0, 0) == 0x01000408 && GOT(0, 128, 255, 128));
+		l2 = 210;
+		assert(rep(0, 0, 0, 0) == 0xFF000408);
+		st[0] = st[1] = st[2] = st[3] = 0x80; l2 = 0;
+		assert(rep(0, 0, 0, 0) == 0x08);
+		assert(swipe(230, 500, 232, 500) == 0x1008);    /* left of 240 */
+		assert(swipe(250, 500, 252, 500) == 0x28);      /* now center */
+		assert(swipe(1670, 500, 1672, 500) == 0x28);
+		assert(swipe(1690, 500, 1692, 500) == 0x48);    /* right of 1680 */
+		assert(swipe(1200, 500, 500, 500) == 0xFF000408);   /* gesture L2: still full */
+		assert(rep(1, 250, 500, 1) == 0x2008);          /* click center: Start */
+		assert(rep(0, 250, 500, 0) == 0x08);
+	}
+	memcpy(p, keep, sizeof keep);
+}
+
 int main(int argc, char **argv)
 {
 	/* the DS4 gets the same mapping with left and right click swapped */
@@ -298,7 +344,9 @@ int main(int argc, char **argv)
 		  { DS45_MAP_SELECT, DS45_MAP_CROSS, DS45_MAP_CIRCLE },
 		  { DS45_MAP_TRIANGLE, DS45_MAP_RIGHT, DS45_MAP_PS, DS45_MAP_L2 } } }, 350, 60,
 		{ { LIGHT_PLAYER, 255, 400, { { 255, 0, 0 }, { 0, 0, 255 } } },
-		  { LIGHT_PLAYER, 128, 400, { { 0x10, 0x20, 0x30 } } } }, 0 };
+		  { LIGHT_PLAYER, 128, 400, { { 0x10, 0x20, 0x30 } } } },
+		{ { { 80, 160 }, { { 0, 100 }, { 0, 100 } }, { 0, 100 } },
+		  { { 80, 160 }, { { 0, 100 }, { 0, 100 } }, { 0, 100 } } }, 0 };
 	u8 *a, *b, *touch;
 	u64 v;
 	int i;
@@ -352,6 +400,9 @@ int main(int argc, char **argv)
 	assert(load(argv[3], &cfg, &touch) == -3);      /* no mapping: stays out */
 	assert(U64(DS5K_VTABLE, DS5K_VT_REPORT) == v);
 	cfg.magic = DS5G_CFG_MAGIC;
+	cfg.pad[1].trigger.full = 0;
+	assert(load(argv[3], &cfg, &touch) == -3);      /* a range that divides by zero */
+	cfg.pad[1].trigger.full = 100;
 	assert(load(argv[3], &cfg, &touch) == 0);
 	assert(U64(DS5K_VTABLE, DS5K_VT_REPORT) != v);
 
@@ -386,6 +437,7 @@ int main(int argc, char **argv)
 		assert(rep(1, 1500, 500, 1) == (ds4 ? 0x0108 : 0x0208));
 		assert(rep(0, 1500, 500, 0) == 0x08);
 	}
+	test_response();
 	if (argc > 4)
 		test_light(a, b);
 	/* charging only: never touched */

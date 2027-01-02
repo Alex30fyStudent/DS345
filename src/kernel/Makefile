@@ -12,19 +12,19 @@ CFLAGS := -O2 -fno-unroll-loops -fno-peel-loops -fno-tree-vectorize -fno-align-f
 
 all: ds5k.bin ds5p.bin ds4k.bin ds4p.bin ds5g.bin nex.bin check
 
-ds5k.elf: start.S ds5k.c ds5k.h kcommon.h ../gesture.h ../map.h payload.ld
+ds5k.elf: start.S ds5k.c ds5k.h kcommon.h ../gesture.h ../map.h ../response.h payload.ld
 	$(CC) $(CFLAGS) -T payload.ld -Wl,--no-dynamic-linker -o $@ start.S ds5k.c
 
-ds5p.elf: pstart.S ds5p.c ds5k.h kcommon.h ../gesture.h ../map.h payload.ld
+ds5p.elf: pstart.S ds5p.c ds5k.h kcommon.h ../gesture.h ../map.h ../response.h payload.ld
 	$(CC) $(CFLAGS) -T payload.ld -Wl,--no-dynamic-linker -o $@ pstart.S ds5p.c
 
-ds4k.elf: ds4start.S ds4k.c ds5k.h kcommon.h ../gesture.h ../map.h payload.ld
+ds4k.elf: ds4start.S ds4k.c ds5k.h kcommon.h ../gesture.h ../map.h ../response.h payload.ld
 	$(CC) $(CFLAGS) -T payload.ld -Wl,--no-dynamic-linker -o $@ ds4start.S ds4k.c
 
-ds4p.elf: ds4pstart.S ds4p.c ds5k.h kcommon.h ../gesture.h ../map.h payload.ld
+ds4p.elf: ds4pstart.S ds4p.c ds5k.h kcommon.h ../gesture.h ../map.h ../response.h payload.ld
 	$(CC) $(CFLAGS) -T payload.ld -Wl,--no-dynamic-linker -o $@ ds4pstart.S ds4p.c
 
-ds5g.elf: touchstart.S ds5g.c ds5k.h kcommon.h ../gesture.h ../map.h payload.ld
+ds5g.elf: touchstart.S ds5g.c ds5k.h kcommon.h ../gesture.h ../map.h ../response.h payload.ld
 	$(CC) $(CFLAGS) -T payload.ld -Wl,--no-dynamic-linker -o $@ touchstart.S ds5g.c
 
 nex.elf: nexstart.S nex.c nex.ld
@@ -69,10 +69,10 @@ touch:
 light: ds5kl.bin ds4kl.bin
 	$(MAKE) check CHECK_ELFS="ds5kl.elf ds4kl.elf"
 
-ds5kl.elf: start.S ds5k.c ds5k.h kcommon.h payload.ld
+ds5kl.elf: start.S ds5k.c ds5k.h kcommon.h ../response.h payload.ld
 	$(CC) $(CFLAGS) -DDS345_LIGHT -T payload.ld -Wl,--no-dynamic-linker -o $@ start.S ds5k.c
 
-ds4kl.elf: ds4start.S ds4k.c ds5k.h kcommon.h payload.ld
+ds4kl.elf: ds4start.S ds4k.c ds5k.h kcommon.h ../response.h payload.ld
 	$(CC) $(CFLAGS) -DDS345_LIGHT -T payload.ld -Wl,--no-dynamic-linker -o $@ ds4start.S ds4k.c
 
 ds5kl.bin: ds5kl.elf mkpad.py

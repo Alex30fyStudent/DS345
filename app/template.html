@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DS345 Touchpad Mapper</title>
+<title>DS345</title>
 <style>
-:root{--bg:#eceff3;--card:#fff;--ink:#17202c;--dim:#566273;--line:#c6ced9;--pad:#dde3eb;--acc:#1f57c3;--accink:#fff;--warn:#8a4b00;--err:#b3261e}
-@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e8edf4;--dim:#9dabbd;--line:#38434f;--pad:#262f3b;--acc:#7ba6ff;--accink:#0d1628;--warn:#ffc072;--err:#ff9d94}}
+:root{--bg:#eceff3;--card:#fff;--ink:#17202c;--dim:#566273;--line:#c6ced9;--pad:#dde3eb;--acc:#1f57c3;--accink:#fff;--warn:#8a4b00;--err:#b3261e;--ok:#1b7a3d}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e8edf4;--dim:#9dabbd;--line:#38434f;--pad:#262f3b;--acc:#7ba6ff;--accink:#0d1628;--warn:#ffc072;--err:#ff9d94;--ok:#6fd695}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
 main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
@@ -35,18 +35,51 @@ button.go{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
 .warn{color:var(--warn)}.err{color:var(--err)}
 ul{margin:8px 0 0;padding-left:20px}
+nav{display:flex;gap:8px;margin-top:16px}nav button[aria-current=page]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.split{position:relative;height:150px;border:2px solid var(--line);border-radius:14px;background:var(--pad);touch-action:none;user-select:none}
+.split span{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:.9rem;overflow:hidden}
+.split small{font-weight:400;color:var(--dim)}
+.split i{position:absolute;top:0;bottom:0;width:28px;margin-left:-14px;cursor:ew-resize;border-radius:8px}
+.split i::before{content:"";position:absolute;left:12px;top:0;bottom:0;width:4px;background:var(--acc)}
+.split i::after{content:"";position:absolute;left:5px;top:50%;width:18px;height:34px;margin-top:-17px;border-radius:9px;background:var(--acc)}
+canvas{display:block;width:100%;background:var(--pad);border:1px solid var(--line);border-radius:12px}
+.val{font:.82rem/1.5 ui-monospace,Consolas,monospace;margin:6px 0 0;white-space:pre}
+#ds3{display:block;width:100%;max-width:640px;margin:0 auto}
+#ds3 .body{fill:var(--pad);stroke:var(--line);stroke-width:3}
+#ds3 .k{fill:var(--card);stroke:var(--dim);stroke-width:2}#ds3 .k.done{stroke:var(--ok);stroke-width:4}#ds3 .k.on{fill:var(--acc)}
+#ds3 .lvl{fill:var(--acc)}#ds3 text{fill:var(--ink);font:600 13px system-ui,sans-serif;text-anchor:middle;pointer-events:none}#ds3 .on+text{fill:var(--accink)}
+.meter{height:14px;border:1px solid var(--line);border-radius:7px;background:var(--pad);overflow:hidden;position:relative;margin:2px 0 8px}
+.meter b{position:absolute;top:0;bottom:0;background:var(--acc)}
+#log{list-style:none;padding:0;margin:8px 0 0;min-height:7.5em;font-size:.9rem}
+#log:empty::before{content:"Touchpad actions show up here.";color:var(--dim)}
+.ok{color:var(--ok)}button:disabled{opacity:.5;cursor:default}
 @media(max-width:560px){.pad{grid-template-columns:1fr 1fr;border-radius:18px;padding:16px}.pad .c{grid-column:1/-1}.pad .r{grid-column:2}.zones label{padding:10px 8px}.zones select{padding:8px 4px}.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main>
-<h1>DS345 Touchpad Mapper</h1>
-<p class="dim">Choose what each touchpad action presses on the PS3 and how the lightbar shines, then create the plugin.</p>
+<h1>DS345</h1>
+<p class="dim">Set up your DualSense or DualShock 4 for the PS3, try it here, then create the plugin.</p>
+<nav aria-label="Pages"><button data-p="setup" aria-current="page">Setup</button><button data-p="test">Test</button></nav>
+
+<div id="setup">
+<section>
+<h2>Profile</h2>
+<p class="dim">Keep your settings in a file, or start from someone else's. Loading also takes a plugin ZIP made here, or the <code>ds5g.bin</code> from <code>/dev_hdd0/plugins/ds45pad/</code> on your PS3.</p>
+<div class="row"><button id="psave">Save profile</button></div>
+<label style="margin-top:16px">Load a profile<input type="file" id="pload" accept=".json,.zip,.bin,.sprx"></label>
+<p id="pmsg" role="status"></p>
+</section>
 
 <section>
 <div class="tabs" role="group" aria-label="Controller">
 <button data-t="0" aria-pressed="true">DualSense (PS5)</button><button data-t="1" aria-pressed="false">DualShock 4 (PS4)</button>
 </div>
+<h2>Touch zones</h2>
+<div class="split" id="split"><span></span><span></span><span></span>
+<i role="slider" tabindex="0" aria-label="Divider between left and center"></i><i role="slider" tabindex="0" aria-label="Divider between center and right"></i></div>
+<p class="dim">Drag the two dividers, or select one and use the arrow keys. Clicks and taps use the same zones.</p>
+<div class="row"><button id="thirds">Three equal zones</button></div>
 <h2>Swipe</h2>
 <div class="pad">
 <div class="c"><label>Swipe up<select data-k="up"></select></label></div>
@@ -67,6 +100,21 @@ ul{margin:8px 0 0;padding-left:20px}
 <label>Right<select data-k="tr"></select></label>
 </div>
 <p class="dim">The PS button always works as the PS button. The mute button is not changed.</p>
+<h2>Sticks</h2>
+<div class="two">
+<label>Left stick dead zone: <span></span><input type="range" data-r="0,0" min="0" max="40"></label>
+<label>Right stick dead zone: <span></span><input type="range" data-r="1,0" min="0" max="40"></label>
+</div>
+<div class="two">
+<label>Left stick gives 100% at: <span></span><input type="range" data-r="0,1" min="50" max="100"></label>
+<label>Right stick gives 100% at: <span></span><input type="range" data-r="1,1" min="50" max="100"></label>
+</div>
+<p class="dim">A PS3 controller reaches further into the corners than a DualSense. About 90% of the travel makes up for that; 100% changes nothing. <b>Match DS3 corners</b> on the Test page measures your own controller.</p>
+<h2>L2 and R2</h2>
+<div class="two">
+<label>Dead zone: <span></span><input type="range" data-r="2,0" min="0" max="40"></label>
+<label>Gives 100% at: <span></span><input type="range" data-r="2,1" min="50" max="100"></label>
+</div>
 <h2>Lightbar</h2>
 <div class="bar" id="bar" role="img" aria-label="Lightbar preview"></div>
 <label>Pattern<select id="lm"></select></label>
@@ -102,11 +150,70 @@ ul{margin:8px 0 0;padding-left:20px}
 <h2>Create the plugin</h2>
 <ul>
 <li>Experimental: tested on one PS3 with CFW so far, not on qCFW.</li>
-<li>Touchpad mappings and lightbar patterns do not work inside PS2 games.</li>
+<li>Touchpad, stick, trigger and lightbar settings do not work inside PS2 games.</li>
 </ul>
-<div class="row"><button class="go" id="go">Create plugin ZIP</button><button id="reset">Reset mappings</button></div>
+<div class="row"><button class="go" id="go">Create plugin ZIP</button><button id="reset">Reset everything</button></div>
 <p id="msg" role="status"></p>
 </section>
+</div>
+
+<div id="test" hidden>
+<section>
+<h2>Controller</h2>
+<p class="dim">Connect a DualSense, DualSense Edge or DualShock 4 to this computer with a USB cable. Use Chrome or Edge.</p>
+<div class="row"><button class="go" id="connect">Connect</button><button id="close" hidden>Disconnect</button></div>
+<p id="tmsg" role="status"></p>
+<p id="bat"></p>
+</section>
+
+<div id="live" hidden>
+<section>
+<h2>What the PS3 should see</h2>
+<svg id="ds3" viewBox="0 0 640 380" role="img" aria-label="PS3 controller showing the pressed buttons"></svg>
+<ul id="log" aria-label="Touchpad actions"></ul>
+<p class="dim">Your settings from the Setup page are applied here on the computer, with the same steps as in the plugin. A green ring means the button has been pressed.</p>
+<div class="row"><button id="rings">Clear green rings</button></div>
+</section>
+
+<section>
+<h2>Sticks</h2>
+<div class="tabs" role="group" aria-label="Stick view"><button data-m="0" aria-pressed="true">Normal</button><button data-m="1" aria-pressed="false">10x center</button><button data-m="2" aria-pressed="false">Circularity</button></div>
+<div class="two" style="margin-top:14px">
+<div><canvas id="s0" width="360" height="360" role="img" aria-label="Left stick"></canvas><p class="val" id="v0"></p></div>
+<div><canvas id="s1" width="360" height="360" role="img" aria-label="Right stick"></canvas><p class="val" id="v1"></p></div>
+</div>
+<p class="dim">Ring: what the controller sends. Filled dot: what the PS3 should get. The square is the whole range a game can see.</p>
+<div class="row"><button id="match">Match DS3 corners</button></div>
+<p id="mmsg" role="status"></p>
+<h2>L2 and R2</h2>
+<div class="two"><div><div class="meter"><b id="t0"></b></div><p class="val" id="tv0"></p></div><div><div class="meter"><b id="t1"></b></div><p class="val" id="tv1"></p></div></div>
+</section>
+
+<section>
+<h2>Touchpad</h2>
+<canvas id="touch" width="768" height="432" role="img" aria-label="Fingers on the touchpad and your zones"></canvas>
+</section>
+
+<section>
+<h2>Vibration and lights</h2>
+<div class="row"><button data-v="1">Strong motor (left)</button><button data-v="0">Weak motor (right)</button></div>
+<div class="row"><button data-l="p">Play my lightbar pattern</button><button data-l="ff0000">Red</button><button data-l="00ff00">Green</button><button data-l="0000ff">Blue</button><button data-l="000000">Off</button></div>
+</section>
+
+<section>
+<h2>Motion</h2>
+<p class="dim">Turn the controller in every direction until all six are ticked.</p>
+<div class="two" id="imu"></div>
+</section>
+
+<section>
+<h2>USB connector</h2>
+<p class="dim">Start, then gently move the plug for 20 seconds. The test fails if the controller drops out.</p>
+<div class="row"><button id="wiggle">Start</button></div>
+<p id="wmsg" role="status"></p>
+</section>
+</div>
+</div>
 </main>
 <script>
 "use strict";
@@ -127,7 +234,10 @@ const LIGHT = [
   ["Blink", 1, 1, 1, "On and off."], ["Fade between two colors", 2, 1, 1, ""], ["Switch between two colors", 2, 1, 1, ""],
   ["Rainbow", 0, 1, 1, ""], ["Battery level", 0, 1, 0, "Green is full, yellow is half, red is empty. The preview shows all three."]];
 const LDEF = () => ({mode: 0, bright: 100, period: 3000, c: ["#0050ff", "#ff0050"]});
-const DEF = () => ({maps: [MAP.slice(), MAP.slice()], light: [LDEF(), LDEF()], swipe: 350, hold: 80});
+/* zone: where center and right begin; the others: [dead zone, 100% at], in percent */
+const PDEF = full => ({zone: [640, 1280], stick: [[0, full], [0, full]], trig: [0, 100]});
+const DEF = () => ({maps: [MAP.slice(), MAP.slice()], light: [LDEF(), LDEF()], pads: [PDEF(90), PDEF(90)], swipe: 350, hold: 80});
+const WIDTH = 1920, ZONE_MIN = 192, ZONE_STEP = 8;
 const $ = id => document.getElementById(id);
 const sel = k => document.querySelector(`[data-k=${k}]`);
 let bootText = null;
@@ -139,6 +249,12 @@ let v, tab = 0;
 function show() {
   KEYS.forEach(([k], i) => sel(k).value = v.maps[tab][i]);
   $("swipe").value = v.swipe; $("hold").value = v.hold;
+  for (const r of document.querySelectorAll("[data-r]")) {
+    const [i, j] = r.dataset.r.split(",");
+    r.value = [...v.pads[tab].stick, v.pads[tab].trig][i][j];
+    r.previousElementSibling.textContent = r.value + "%";
+  }
+  showZones();
   $("so").textContent = Math.round(v.swipe / 19.2) + "% of the pad width";
   $("ho").textContent = v.hold + " ms";
   const l = v.light[tab], [, colors, bright, speed, note] = LIGHT[l.mode];
@@ -150,6 +266,23 @@ function show() {
   document.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === tab));
   $("copy").textContent = `Copy these to the ${PADS[1 - tab]}`;
 }
+function showZones() {
+  const z = v.pads[tab].zone, x = [0, ...z, WIDTH], pc = a => a / WIDTH * 100 + "%";
+  $("split").querySelectorAll("span").forEach((s, i) => {
+    s.style.left = pc(x[i]); s.style.width = pc(x[i + 1] - x[i]);
+    s.innerHTML = `${["Left", "Center", "Right"][i]}<small>${Math.round((x[i + 1] - x[i]) / WIDTH * 100)}%</small>`;
+  });
+  $("split").querySelectorAll("i").forEach((d, i) => {
+    d.style.left = pc(z[i]);
+    for (const [k, n] of [["min", 10], ["max", 90], ["now", Math.round(z[i] / WIDTH * 100)]]) d.setAttribute("aria-value" + k, n);
+  });
+}
+function moveZone(i, x) {
+  const z = v.pads[tab].zone;
+  x = Math.round(x / ZONE_STEP) * ZONE_STEP;
+  z[i] = i ? Math.min(WIDTH - ZONE_MIN, Math.max(z[0] + ZONE_MIN, x)) : Math.max(ZONE_MIN, Math.min(z[1] - ZONE_MIN, x));
+  showZones(); save();
+}
 function save() { try { localStorage.setItem("ds35v2", JSON.stringify(v)); } catch (e) {} }
 function valid(o) {
   const n = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
@@ -157,31 +290,63 @@ function valid(o) {
     o.maps.every(m => Array.isArray(m) && m.length === KEYS.length && m.every(x => n(x, 0, BTN.length - 1))) &&
     Array.isArray(o.light) && o.light.length === 2 && o.light.every(l => l && n(l.mode, 0, LIGHT.length - 1) &&
       n(l.bright, 10, 100) && n(l.period, 500, 10000) && Array.isArray(l.c) && l.c.length === 2 && l.c.every(x => /^#[0-9a-f]{6}$/i.test(x))) &&
+    Array.isArray(o.pads) && o.pads.length === 2 && o.pads.every(p => p && Array.isArray(p.zone) && p.zone.length === 2 &&
+      p.zone.every(x => n(x, 0, WIDTH) && x % ZONE_STEP === 0) && p.zone[0] >= ZONE_MIN && p.zone[1] - p.zone[0] >= ZONE_MIN && WIDTH - p.zone[1] >= ZONE_MIN &&
+      Array.isArray(p.stick) && p.stick.length === 2 && [...p.stick, p.trig].every(r => Array.isArray(r) && r.length === 2 && n(r[0], 0, 40) && n(r[1], 50, 100))) &&
     n(o.swipe, 150, 800) && n(o.hold, 40, 300);
 }
-try { v = JSON.parse(localStorage.getItem("ds35v2")); if (v && !v.light) v.light = [LDEF(), LDEF()]; } catch (e) {}
-if (!valid(v)) v = DEF();
+/* settings from before a feature existed keep working as they did */
+function upgrade(o) {
+  if (!o || typeof o !== "object") return null;
+  o = {light: [LDEF(), LDEF()], pads: [PDEF(100), PDEF(100)], ...o};
+  if (!valid(o)) return null;
+  return {maps: o.maps, light: o.light.map(({mode, bright, period, c}) => ({mode, bright, period, c})),
+    pads: o.pads.map(({zone, stick, trig}) => ({zone, stick, trig})), swipe: o.swipe, hold: o.hold};
+}
+try { v = upgrade(JSON.parse(localStorage.getItem("ds35v2"))); } catch (e) {}
+if (!v) v = DEF();
 show();
-document.addEventListener("input", e => {
+$("setup").addEventListener("input", e => {
   if (e.target.type === "file") return;
   KEYS.forEach(([k], i) => v.maps[tab][i] = +sel(k).value);
   v.swipe = +$("swipe").value; v.hold = +$("hold").value;
   v.light[tab] = {mode: +$("lm").value, bright: +$("bright").value, period: +$("period").value, c: [$("c1").value, $("c2").value]};
+  for (const r of document.querySelectorAll("[data-r]")) {
+    const [i, j] = r.dataset.r.split(",");
+    [...v.pads[tab].stick, v.pads[tab].trig][i][j] = +r.value;
+  }
   $("msg").textContent = ""; show(); save();
 });
+$("split").querySelectorAll("i").forEach((d, i) => {
+  d.onpointerdown = e => { d.setPointerCapture(e.pointerId); d.focus(); e.preventDefault(); };
+  d.onpointermove = e => {
+    if (!d.hasPointerCapture(e.pointerId)) return;
+    const r = $("split").getBoundingClientRect();
+    moveZone(i, (e.clientX - r.left) / r.width * WIDTH);
+  };
+  d.onkeydown = e => {
+    const s = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key];
+    if (s) { e.preventDefault(); moveZone(i, v.pads[tab].zone[i] + s * (e.shiftKey ? 96 : 16)); }
+  };
+});
+$("thirds").onclick = () => { v.pads[tab].zone = [640, 1280]; showZones(); save(); };
 document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = +b.dataset.t; show(); });
-$("copy").onclick = () => { v.maps[1 - tab] = v.maps[tab].slice(); v.light[1 - tab] = {...v.light[tab], c: v.light[tab].c.slice()}; save(); $("copy").textContent = "Copied"; };
+$("copy").onclick = () => { v.maps[1 - tab] = v.maps[tab].slice(); v.light[1 - tab] = structuredClone(v.light[tab]); v.pads[1 - tab] = structuredClone(v.pads[tab]); save(); $("copy").textContent = "Copied"; };
 $("reset").onclick = () => { v = DEF(); show(); save(); };
 
 /* preview: the same steps as ds5g_light() in src/kernel/ds5g.c */
 const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
-function preview(ms) {
-  const l = v.light[tab], [a, b] = l.c.map(rgb), off = [0, 0, 0];
+function lightRgb(l, ms, lv = 10) {
+  const [a, b] = l.c.map(rgb), off = [0, 0, 0];
   const p = ms % l.period / l.period, tri = p < .5 ? 2 * p : 2 - 2 * p, half = p < .5 ? 0 : 1;
-  const mix = (x, y, f) => `rgb(${x.map((c, i) => Math.round((c * (1 - f) + y[i] * f) * l.bright / 100))})`;
+  const mix = (x, y, f) => x.map((c, i) => Math.round((c * (1 - f) + y[i] * f) * l.bright / 100));
   const hue = [0, 1, 2].map(i => 255 * Math.min(1, Math.max(0, 2 - Math.abs((p * 6 - 2 * i + 9) % 6 - 3))));
-  $("bar").style.background = ["#00f", "#000", mix(a, a, 0), mix(off, a, tri), mix(a, off, half), mix(a, b, tri), mix(a, b, half), mix(hue, hue, 0),
-    `linear-gradient(90deg, ${[[255, 0, 0], [255, 255, 0], [0, 255, 0]].map(c => mix(c, c, 0))})`][l.mode];
+  const bat = [lv <= 5 ? 255 : (10 - lv) * 51, lv >= 5 ? 255 : lv * 51, 0];
+  return [[0, 0, 255], off, mix(a, a, 0), mix(off, a, tri), mix(a, off, half), mix(a, b, tri), mix(a, b, half), mix(hue, hue, 0), mix(bat, bat, 0)][l.mode];
+}
+function preview(ms) {
+  const l = v.light[tab], css = lv => `rgb(${lightRgb(l, ms, lv)})`;
+  $("bar").style.background = l.mode === 8 ? `linear-gradient(90deg, ${[0, 5, 10].map(css)})` : css();
 }
 (function frame(ms) { preview(ms); requestAnimationFrame(frame); })(0);
 
@@ -211,7 +376,7 @@ const text = s => new TextEncoder().encode(s);
 function patch(img) {
   const d = new DataView(img.buffer), o = CFG_OFF;
   if (img.length !== 0x2000) throw Error("The touch payload is damaged.");
-  img.set(text("DS35CFG3"), o);
+  img.set(text("DS35CFG4"), o);
   v.maps.forEach((m, i) => img.set(m, o + 8 + 10 * i));
   d.setUint16(o + 28, v.swipe); d.setUint16(o + 30, v.hold);
   v.light.forEach((l, i) => {
@@ -220,8 +385,78 @@ function patch(img) {
     d.setUint16(q + 2, l.period);
     img.set([...rgb(l.c[0]), ...rgb(l.c[1])], q + 4);
   });
+  v.pads.forEach((p, i) => img.set([...p.zone.map(x => x / ZONE_STEP), ...p.stick.flat(), ...p.trig], o + 52 + 8 * i));
   return img;
 }
+/* the other way round, also for a ds5g.bin from before zones and dead zones (CFG3) */
+function readBin(img) {
+  const o = CFG_OFF, d = new DataView(img.buffer, img.byteOffset, img.length);
+  const magic = img.length === 0x2000 ? String.fromCharCode(...img.subarray(o, o + 8)) : "";
+  if (magic !== "DS35CFG3" && magic !== "DS35CFG4") throw Error("This ds5g.bin has no DS345 settings in it.");
+  const hex = q => "#" + [...img.subarray(q, q + 3)].map(x => x.toString(16).padStart(2, "0")).join("");
+  const s = {maps: [0, 1].map(i => [...img.subarray(o + 8 + 10 * i, o + 18 + 10 * i)]), swipe: d.getUint16(o + 28), hold: d.getUint16(o + 30),
+    light: [0, 1].map(i => { const q = o + 32 + 10 * i; return {mode: img[q], bright: Math.round(img[q + 1] / 2.55), period: d.getUint16(q + 2), c: [hex(q + 4), hex(q + 7)]}; })};
+  if (magic === "DS35CFG4") s.pads = [0, 1].map(i => {
+    const p = [...img.subarray(o + 52 + 8 * i, o + 60 + 8 * i)];
+    return {zone: [p[0] * ZONE_STEP, p[1] * ZONE_STEP], stick: [[p[2], p[3]], [p[4], p[5]]], trig: [p[6], p[7]]};
+  });
+  return s;
+}
+/* ds5g.bin out of a plugin ZIP, also one that was packed again */
+async function unzipBin(z) {
+  const d = new DataView(z.buffer, z.byteOffset, z.length);
+  let e = z.length - 22;
+  while (e >= 0 && d.getUint32(e) !== 0x504B0506) e--;
+  if (e < 0) throw Error("This ZIP is damaged.");
+  let p = d.getUint32(e + 16, true);
+  for (let i = d.getUint16(e + 10, true); i > 0 && p + 46 <= z.length; i--) {
+    const nl = d.getUint16(p + 28, true), name = new TextDecoder().decode(z.subarray(p + 46, p + 46 + nl));
+    if (/(^|[\\/])ds5g\.bin$/.test(name)) {
+      const size = d.getUint32(p + 20, true), h = d.getUint32(p + 42, true), method = d.getUint16(p + 10, true);
+      const at = h + 30 + d.getUint16(h + 26, true) + d.getUint16(h + 28, true), data = z.slice(at, at + size);
+      if (size > 0x4000 || (method !== 0 && method !== 8)) throw Error("The ds5g.bin in this ZIP cannot be read.");
+      return method ? new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()) : data;
+    }
+    p += 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+  }
+  throw Error("There is no ds5g.bin in this ZIP.");
+}
+async function readProfile(b) {
+  const start = String.fromCharCode(...b.subarray(0, 4));
+  if (start === "SCE\0") throw Error("The settings are not in the SPRX. Choose the ds5g.bin from the same folder, or the plugin ZIP.");
+  let s;
+  if (start.startsWith("PK")) s = readBin(await unzipBin(b));
+  else if (b.length === 0x2000) s = readBin(b);
+  else {
+    try { s = JSON.parse(new TextDecoder().decode(b)); } catch (e) {}
+    if (!s || s.format !== "DS345 profile") throw Error("This is not a DS345 profile, plugin ZIP or ds5g.bin.");
+    if (s.version !== 1) throw Error("This profile was made with a newer version of this page.");
+    s = s.settings;
+  }
+  s = upgrade(s);
+  if (!s) throw Error("The settings in this file are damaged.");
+  return s;
+}
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$("psave").onclick = () => {
+  download(new Blob([JSON.stringify({format: "DS345 profile", version: 1, settings: v}, null, 1)], {type: "application/json"}), "DS345-profile.json");
+  $("pmsg").className = ""; $("pmsg").textContent = "DS345-profile.json saved.";
+};
+$("pload").onchange = async e => {
+  const f = e.target.files[0], m = $("pmsg");
+  if (!f) return;
+  try {
+    if (f.size > 1 << 24) throw Error("This file is too big to be a profile.");
+    v = await readProfile(new Uint8Array(await f.arrayBuffer()));
+    show(); save();
+    m.className = "ok"; m.textContent = `Settings loaded from ${f.name}.`;
+  } catch (x) { m.className = "err"; m.textContent = x.message; }
+  e.target.value = "";
+};
 
 const CRC = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n >>> 0; });
 function crc(b) { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; }
@@ -244,7 +479,7 @@ function readme() {
   const boot = bootText !== null
     ? "3. Copy dev_hdd0/boot_plugins.txt from this ZIP to /dev_hdd0/ (it has your old plugins\n   plus this one). boot_plugins_BACKUP.txt is your old file: keep it."
     : "3. Open /dev_hdd0/boot_plugins.txt from your PS3 (keep a backup) and add this as the LAST line:\n   " + LINE + "\n   If the file does not exist, create it with only that line.";
-  return `DS345 - DualSense and DualShock 4 touchpad plugin
+  return `DS345 - DualSense and DualShock 4 plugin
 
 EXPERIMENTAL: tested on one PS3 with CFW so far, not on qCFW.
 
@@ -252,6 +487,8 @@ Your mapping
   ${"".padEnd(16)}${PADS[0].padEnd(16)}${PADS[1]}
 ${KEYS.map(([, n], i) => "  " + (n + ":").padEnd(16) + BTN[v.maps[0][i]].padEnd(16) + BTN[v.maps[1][i]]).join("\n")}
   ${"Lightbar:".padEnd(16)}${v.light.map(l => LIGHT[l.mode][0]).join(" / ")}
+  ${"Touch zones:".padEnd(16)}${v.pads.map(p => p.zone.map(x => Math.round(x / 19.2) + "%").join(" and ").padEnd(16)).join("")}
+  ${["Left stick:", "Right stick:", "L2 and R2:"].map((n, i) => n.padEnd(16) + v.pads.map(p => { const r = [...p.stick, p.trig][i]; return `dead ${r[0]}, full ${r[1]}`.padEnd(16); }).join("")).join("\n  ")}
   Swipe length ${v.swipe}, button hold ${v.hold} ms
 
 Install
@@ -280,7 +517,8 @@ If the touchpad does nothing
     ds5g_hooked              the touchpad part is running
   No such file at all: the main plugin did not start.
 
-To change the mapping later, make a new ZIP and replace all files in
+To get these settings back into the app, load this ZIP there as a profile.
+To change them later, make a new ZIP and replace all files in
 /dev_hdd0/plugins/ds45pad, then restart. boot_plugins.txt can stay as it is.
 
 Based on DualBridge (GPL-2.0): https://github.com/MrPrinceYL/DualBridge
@@ -301,12 +539,400 @@ function build() {
 $("go").onclick = () => {
   const m = $("msg");
   try {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(build()); a.download = "DS345-plugin.zip"; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    download(build(), "DS345-plugin.zip");
     m.className = ""; m.textContent = "DS345-plugin.zip created. Open README.txt inside it for the install steps.";
   } catch (e) { m.className = "err"; m.textContent = "Could not create the ZIP: " + e.message; }
 };
-</script>
+
+/* ---------------- Test page ---------------- */
+
+/* src/response.h, step by step: integers, divisions cut towards zero */
+const idiv = (a, b) => Math.trunc(a / b);
+function stick(e, o, [dead, full]) {
+  if (!dead && full === 100) return;
+  const dz = idiv(dead * 1024, 100), n = [0, 1].map(i => e[o + i] - 128).map(d => d < 0 ? d * 8 : idiv(d * 1024, 127));
+  const m = Math.floor(Math.sqrt(n[0] * n[0] + n[1] * n[1]));
+  n.forEach((d, i) => {
+    let r = m > dz ? idiv(d * (m - dz) * 102400, (1024 - dz) * m * full) : 0;
+    r = Math.max(-1024, Math.min(1024, r));
+    e[o + i] = 128 + (r < 0 ? idiv(r * 128 - 512, 1024) : idiv(r * 127 + 512, 1024));
+  });
+}
+function trigger(e, o, b, bit, [dead, full]) {
+  if (!dead && full === 100) return;
+  const lo = idiv(dead * 255, 100), hi = idiv(full * 255, 100);
+  if (e[o] <= lo) { e[o] = 0; if (dead) e[b] &= ~bit; return; }
+  e[o] = Math.max(1, Math.min(255, idiv((e[o] - lo) * 255, hi - lo)));
+}
+/* src/gesture.h; gives 0 nothing, 1 tap, 2..5 swipe up, right, down, left */
+function gesture(s, on, id, x, y, ms, second, min) {
+  if (second) { if (s.active) s.cancelled = true; return 0; }
+  if (on) {
+    if (!s.active) Object.assign(s, {x, y, id, active: true, cancelled: false, moved: false, t: ms & 65535});
+    else if (s.id !== id) s.cancelled = true;
+    s.lx = x; s.ly = y;
+    if (Math.abs(s.x - x) > 80 || Math.abs(s.y - y) > 80) s.moved = true;
+    return 0;
+  }
+  if (!s.active) return 0;
+  s.active = false;
+  if (s.cancelled) { s.cancelled = false; return 0; }
+  const dx = Math.abs(s.x - s.lx), dy = Math.abs(s.y - s.ly), dt = ((ms & 65535) - s.t) & 65535;
+  if (!s.moved) return dt <= 250 ? 1 : 0;
+  if (dt > 800) return 0;
+  if (dx >= min && dx > dy) return s.lx > s.x ? 3 : 5;
+  if (dy >= min && dy > dx) return s.ly > s.y ? 4 : 2;
+  return 0;
+}
+/* DS45_MAP_* to [button byte, bit]; the d-pad is the low half of byte 0 */
+const BITS = [null, [0, 0x20], [0, 0x40], [0, 0x10], [0, 0x80], [1, 1], [1, 2], [1, 4], [1, 8], [1, 0x40], [1, 0x80], [1, 0x20], [1, 0x10], [2, 1]];
+/* where things are in USB report 0x01, without its id */
+const LAYOUT = [{b: 7, trig: 4, gyro: 15, acc: 21, h: 1080}, {b: 4, trig: 7, gyro: 12, acc: 18, h: 942}];
+const touchAt = (e, t) => [0, 4].map(i => ({on: !(e[t + i] & 128), id: e[t + i] & 127, x: e[t + i + 1] | (e[t + i + 2] & 15) << 8, y: e[t + i + 2] >> 4 | e[t + i + 3] << 4}));
+/* ds5g_report() in src/kernel/ds5g.c: changes the report e as the plugin does */
+function makeSim(type, log = () => {}) {
+  const g = {}, L = LAYOUT[type];
+  let clicked = false, clickMap = 0, held = 0, until = 0;
+  return (e, ms) => {
+    const pad = v.pads[type], map = v.maps[type], {b, trig} = L;
+    const zone = x => x < pad.zone[0] ? 0 : x < pad.zone[1] ? 1 : 2;
+    const press = k => {
+      if (k > 13) e[b] = e[b] & 0xF0 | (k - 14) * 2;
+      else if (k) { e[b + BITS[k][0]] |= BITS[k][1]; if (k === 7 || k === 8) e[trig + k - 7] = 255; }
+    };
+    for (let i = 0; i < 2; i++) { stick(e, 2 * i, pad.stick[i]); trigger(e, trig + i, b + 1, 4 << i, pad.trig); }
+    const n = type ? (e[32] > 3 ? 0 : e[32]) : 1;
+    let now = 0, what = -1, f = touchAt(e, type ? 34 : 32);
+    for (let i = 0; i < n; i++) {
+      f = touchAt(e, type ? 34 + 9 * i : 32);
+      const r = gesture(g, f[0].on, f[0].id, f[0].x, f[0].y, ms, f[1].on, v.swipe);
+      const k = r === 1 ? 3 + zone(g.x) : r ? 4 + r : -1;       /* index in KEYS */
+      if (k >= 0) { what = k; if (map[k]) now = map[k]; }
+    }
+    if (e[b + 2] & 2) {
+      e[b + 2] &= ~2;
+      if (!clicked) {
+        const k = zone(g.active ? g.lx : f[0].x);
+        clicked = true; clickMap = map[k]; log(KEYS[k][1], clickMap);
+      }
+      g.cancelled = !!g.active;
+      now = 0; what = -1;
+      press(clickMap);
+    } else clicked = false;
+    if (what >= 0) log(KEYS[what][1], map[what]);
+    if (now) { held = now; until = ms + v.hold; }
+    if (held) { if (ms < until) press(held); else held = 0; }
+  };
+}
+
+/* how far a stick byte is from the center, -1..1 */
+const part = x => x < 128 ? (x - 128) / 128 : (x - 128) / 127;
+/* A stock DS3 gives about 0x0F on a full diagonal (docs/ANALOGICOS.md). Nobody
+ * has published a measurement: change this if you have one. */
+const DS3_CORNER = (128 - 0x0F) / 128;
+/* The "100% at" that brings a corner of this reach (0..1) to the DS3's, but
+ * never so high that a straight push (reach 0..1) stays below 100%. */
+function matchCorner(corner, straight, dead) {
+  const at = f => { const p = [Math.round(128 - corner * 128), 0]; p[1] = p[0]; stick(p, 0, [dead, f]); return -part(p[0]); };
+  let best = 100;
+  for (let f = 99; f >= 50; f--) if (Math.abs(at(f) - DS3_CORNER) < Math.abs(at(best) - DS3_CORNER)) best = f;
+  const s = (straight - dead / 100) / (1 - dead / 100);
+  return Math.max(50, Math.min(best, Math.floor(s * 100 + 1e-9)));
+}
+
+const IDS = {0x0CE6: ["DualSense", 0], 0x0DF2: ["DualSense Edge", 0], 0x05C4: ["DualShock 4", 1], 0x09CC: ["DualShock 4", 1]};
+const BINS = 48;
+let dev = null, type = 0, sim, rawRep = null, outRep = null, dirty = false, trails, bounds, view = 0, lightsInit = false;
+let match = null, motion, wiggle = null, lightTimer = 0, rumbleTimer = 0, noData = 0;
+const say = (id, s, c = "") => { $(id).className = c; $(id).textContent = s; };
+
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+  for (const x of document.querySelectorAll("[data-p]")) {
+    x === b ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current");
+    $(x.dataset.p).hidden = x !== b;
+  }
+  if (b.dataset.p === "setup") quiet();
+  else if (!dev && navigator.hid) navigator.hid.getDevices().then(l => { l = l.filter(d => IDS[d.productId]); if (l.length === 1 && !dev) open(l[0]); }).catch(() => {});
+});
+if (!navigator.hid) { $("connect").disabled = true; say("tmsg", "This browser cannot read controllers. Open this page in Chrome or Edge on a computer.", "err"); }
+else navigator.hid.addEventListener("disconnect", e => {
+  if (e.device !== dev) return;
+  const again = "Plug it in and choose Connect again.";
+  if (wiggle) gone("USB connector test failed: the controller dropped out. " + again, "err");
+  else gone("The controller was disconnected. " + again, "warn");
+});
+$("connect").onclick = async () => {
+  try {
+    const [d] = await navigator.hid.requestDevice({filters: Object.keys(IDS).map(p => ({vendorId: 0x054C, productId: +p}))});
+    if (d) await open(d);
+  } catch (e) { say("tmsg", "Could not connect: " + e.message, "err"); }
+};
+$("close").onclick = async () => { const d = dev; await quiet(); gone("Disconnected."); if (d) d.close(); };
+
+async function open(d) {
+  if (dev) return;
+  dev = d;
+  try { if (!d.opened) await d.open(); }
+  catch (e) { dev = null; say("tmsg", "Could not open the controller. Close other programs that use it, such as Steam or DS4Windows.", "err"); return; }
+  type = IDS[d.productId][1];
+  sim = makeSim(type, (what, k) => {
+    const li = document.createElement("li");
+    li.textContent = `${what} → ${BTN[k]}`;
+    $("log").prepend(li);
+    while ($("log").children.length > 5) $("log").lastChild.remove();
+  });
+  rawRep = outRep = null; trails = [[], []]; lightsInit = false; resetRound(); resetMotion();
+  $("log").textContent = ""; say("wmsg", ""); say("mmsg", ""); clearRings();
+  $("connect").hidden = true; $("close").hidden = false;
+  say("tmsg", `${IDS[d.productId][0]} connected.`, "ok");
+  d.oninputreport = report;
+  noData = setTimeout(() => { if (!rawRep) say("tmsg", "Connected, but no data arrives. Close other programs that use the controller, such as Steam or DS4Windows, then connect again.", "warn"); }, 2000);
+}
+function gone(msg, c) {
+  if (dev) dev.oninputreport = null;
+  dev = null; rawRep = null; match = null;
+  clearInterval(lightTimer); clearTimeout(rumbleTimer); clearTimeout(noData); stopWiggle();
+  lightTimer = 0;
+  $("match").textContent = "Match DS3 corners";
+  $("live").hidden = true; $("connect").hidden = false; $("close").hidden = true; $("bat").textContent = "";
+  say("tmsg", msg, c);
+}
+
+function report(ev) {
+  const d = ev.data;
+  if (ev.reportId !== 1 || d.byteLength !== 63) {
+    clearTimeout(noData);
+    say("tmsg", "This controller is connected by Bluetooth. Plug in the USB cable, then choose Disconnect and Connect.", "warn");
+    return;
+  }
+  const first = !rawRep;
+  rawRep = new Uint8Array(d.buffer, d.byteOffset, 63).slice();
+  outRep = rawRep.slice();
+  sim(outRep, Math.floor(performance.now()));
+  if (first) { clearTimeout(noData); $("live").hidden = false; say("tmsg", `${IDS[dev.productId][0]} connected.`, "ok"); }
+  const at = performance.now();
+  touchAt(rawRep, type ? 34 : 32).forEach((f, i) => { if (f.on) trails[i].push([f.x, f.y, at]); });
+  for (let i = 0; i < 2; i++) {
+    const x = part(rawRep[2 * i]), y = part(rawRep[2 * i + 1]), r = Math.hypot(x, y);
+    const bin = (Math.round(Math.atan2(y, x) / (2 * Math.PI) * BINS) + BINS) % BINS;
+    if (r > .3) bounds[i][bin] = Math.max(bounds[i][bin], r);
+    if (match) matchFeed(match[i], x, y, r, bin);
+  }
+  if (match) matchCheck();
+  motionFeed();
+  pressed(outRep).forEach(k => rings.add(k));
+  dirty = true;
+}
+
+/* --- PS3 controller drawing --- */
+const KEY = {};
+(function draw() {
+  const k = (id, shape, label = "", x = 0, y = 0) => { KEY[id] = 1; return `<g>${shape.replace(" ", ` id="k-${id}" class="k" `)}${label ? `<text x="${x}" y="${y}">${label}</text>` : ""}</g>`; };
+  const box = (id, x, y, w, h, l, r = 6) => k(id, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`, l, x + w / 2, y + h / 2 + 5);
+  const dot = (id, x, y, r, l) => k(id, `<circle cx="${x}" cy="${y}" r="${r}"/>`, l, x, y + 5);
+  $("ds3").innerHTML = box("l2", 100, 8, 90, 34, "", 12) + box("r2", 450, 8, 90, 34, "", 12) +
+    `<rect class="lvl" id="f0" x="102" width="86"/><rect class="lvl" id="f1" x="452" width="86"/><text x="80" y="30">L2</text><text x="560" y="30">R2</text>` +
+    box("l1", 100, 48, 90, 22, "L1", 8) + box("r1", 450, 48, 90, 22, "R1", 8) +
+    `<path class="body" d="M150 78C210 70 430 70 490 78C560 88 600 150 625 290C635 365 565 385 522 318C502 285 472 282 440 282L200 282C168 282 138 285 118 318C75 385 5 365 15 290C40 150 80 88 150 78Z"/>` +
+    box("up", 132, 112, 26, 32, "▲") + box("down", 132, 180, 26, 32, "▼") + box("left", 95, 149, 32, 26, "◀") + box("right", 163, 149, 32, 26, "▶") +
+    dot("triangle", 495, 124, 18, "△") + dot("circle", 533, 162, 18, "○") + dot("cross", 495, 200, 18, "✕") + dot("square", 457, 162, 18, "□") +
+    box("select", 252, 150, 52, 20, "") + box("start", 336, 150, 52, 20, "") + `<text x="278" y="142">SELECT</text><text x="362" y="142">START</text>` +
+    dot("ps", 320, 200, 15, "PS") +
+    `<circle class="body" cx="225" cy="236" r="40"/><circle class="body" cx="415" cy="236" r="40"/>` + dot("l3", 225, 236, 25, "L3") + dot("r3", 415, 236, 25, "R3");
+})();
+const PRESS = {square: [0, 16], cross: [0, 32], circle: [0, 64], triangle: [0, 128], l1: [1, 1], r1: [1, 2], l2: [1, 4], r2: [1, 8], select: [1, 16], start: [1, 32], l3: [1, 64], r3: [1, 128], ps: [2, 1]};
+function pressed(e) {
+  const b = LAYOUT[type].b, h = e[b] & 15, s = new Set();
+  for (const k in PRESS) if (e[b + PRESS[k][0]] & PRESS[k][1]) s.add(k);
+  if (h < 8) { if (h === 7 || h < 2) s.add("up"); if (h > 0 && h < 4) s.add("right"); if (h > 2 && h < 6) s.add("down"); if (h > 4) s.add("left"); }
+  return s;
+}
+let rings = new Set();
+function clearRings() { rings = new Set(); dirty = true; }
+$("rings").onclick = clearRings;
+
+/* --- sticks --- */
+function resetRound() { bounds = [0, 1].map(() => Array(BINS).fill(0)); }
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+  view = +b.dataset.m; resetRound(); dirty = true;
+  document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+/* mean distance from a perfect circle, in percent; null until the round is complete */
+const roundness = a => a.every(r => r > .3) ? a.reduce((s, r) => s + Math.abs(r - 1), 0) / BINS * 100 : null;
+function drawStick(i, css) {
+  const c = $("s" + i).getContext("2d"), w = 360, m = w / 2, R = 150, zoom = view === 1 ? 10 : 1;
+  const [x, y, ox, oy] = [rawRep[2 * i], rawRep[2 * i + 1], outRep[2 * i], outRep[2 * i + 1]].map(part);
+  const clip = a => Math.max(-1.15, Math.min(1.15, a * zoom)) * R + m;
+  c.clearRect(0, 0, w, w); c.lineWidth = 2; c.strokeStyle = css.line;
+  c.strokeRect(m - R, m - R, 2 * R, 2 * R);
+  c.beginPath(); c.arc(m, m, R, 0, 7); c.moveTo(m - R, m); c.lineTo(m + R, m); c.moveTo(m, m - R); c.lineTo(m, m + R); c.stroke();
+  const dead = v.pads[type].stick[i][0] / 100 * zoom * R;
+  if (dead) { c.save(); c.beginPath(); c.rect(m - R, m - R, 2 * R, 2 * R); c.clip(); c.beginPath(); c.arc(m, m, dead, 0, 7); c.fillStyle = css.line; c.globalAlpha = .5; c.fill(); c.restore(); }
+  if (view === 2) {
+    c.beginPath();
+    bounds[i].forEach((r, n) => { const a = n / BINS * 2 * Math.PI; c.lineTo(m + Math.cos(a) * r * R, m + Math.sin(a) * r * R); });
+    c.closePath(); c.fillStyle = css.acc; c.globalAlpha = .25; c.fill(); c.globalAlpha = 1; c.strokeStyle = css.acc; c.stroke();
+  }
+  c.beginPath(); c.arc(clip(ox), clip(oy), 8, 0, 7); c.fillStyle = css.acc; c.fill();
+  c.beginPath(); c.arc(clip(x), clip(y), 12, 0, 7); c.strokeStyle = css.ink; c.lineWidth = 3; c.stroke();
+  const p = a => (Math.round(a * 100) + "%").padStart(5), e = view === 2 ? roundness(bounds[i]) : null;
+  $("v" + i).textContent = `${i ? "Right" : "Left"}       X     Y   bytes\nsends  ${p(x)} ${p(y)}   ${rawRep[2 * i]}, ${rawRep[2 * i + 1]}\nPS3    ${p(ox)} ${p(oy)}   ${outRep[2 * i]}, ${outRep[2 * i + 1]}` +
+    (view === 2 ? `\n${e === null ? "Roll the stick around the edge" : `Average error ${e.toFixed(1)}%`}` : "");
+}
+
+/* --- corners: two rounds with both sticks --- */
+const fresh = () => ({n: Array(24).fill(0), last: -1, corner: [0, 0, 0, 0], side: [0, 0, 0, 0]});
+function matchFeed(s, x, y, r, bin) {
+  if (r < .6) { s.last = -1; return; }
+  bin >>= 1;
+  if (bin !== s.last) { s.n[bin]++; s.last = bin; }
+  const q = (x > 0) + 2 * (y > 0);
+  s.corner[q] = Math.max(s.corner[q], Math.min(Math.abs(x), Math.abs(y)));
+  [-x, x, -y, y].forEach((a, i) => s.side[i] = Math.max(s.side[i], a));
+}
+const matchDone = s => s.n.filter(k => k > 1).length / 24;
+function matchCheck() {
+  const [a, b] = match.map(matchDone);
+  say("mmsg", `Push both sticks to the edge and roll them slowly around, at least twice. Left ${Math.round(a * 100)}%, right ${Math.round(b * 100)}%.`);
+  if (a < 1 || b < 1) return;
+  const all = match.map((s, i) => {
+    const corner = s.corner.reduce((p, c) => p + c) / 4, r = v.pads[type].stick[i];
+    r[1] = matchCorner(corner, Math.min(...s.side), r[0]);
+    const p = Math.round(128 - corner * 128), q = [p, p];
+    stick(q, 0, r);
+    return `${i ? "Right" : "Left"} stick: corners reach ${Math.round(corner * 100)}%, now ${Math.round(-part(q[0]) * 100)}% with "100% at" set to ${r[1]}%.`;
+  });
+  match = null; $("match").textContent = "Match DS3 corners";
+  show(); save();
+  say("mmsg", `${all.join(" ")} Saved for the ${PADS[type]}; make a new plugin ZIP to use it. The PS3 controller's ${Math.round(DS3_CORNER * 100)}% is an estimate.`, "ok");
+}
+$("match").onclick = () => {
+  match = match ? null : [fresh(), fresh()];
+  $("match").textContent = match ? "Cancel" : "Match DS3 corners";
+  say("mmsg", "");
+};
+
+/* --- touchpad --- */
+function drawTouch(css) {
+  const c = $("touch").getContext("2d"), w = 768, h = 432, H = LAYOUT[type].h, now = performance.now();
+  const z = v.pads[type].zone, sx = x => x / WIDTH * w, sy = y => y / H * h;
+  c.clearRect(0, 0, w, h);
+  const down = touchAt(rawRep, type ? 34 : 32), click = rawRep[LAYOUT[type].b + 2] & 2, n = down[0].x < z[0] ? 0 : down[0].x < z[1] ? 1 : 2, e = [0, ...z, WIDTH];
+  if (down[0].on) { c.fillStyle = css.acc; c.globalAlpha = click ? .45 : .15; c.fillRect(sx(e[n]), 0, sx(e[n + 1] - e[n]), h); c.globalAlpha = 1; }
+  c.strokeStyle = css.acc; c.lineWidth = 3; c.setLineDash([8, 8]);
+  z.forEach(x => { c.beginPath(); c.moveTo(sx(x), 0); c.lineTo(sx(x), h); c.stroke(); });
+  c.setLineDash([]); c.fillStyle = css.dim; c.font = "600 18px system-ui,sans-serif"; c.textAlign = "center";
+  ["Left", "Center", "Right"].forEach((t, i) => c.fillText(t, sx((e[i] + e[i + 1]) / 2), 28));
+  trails.forEach((t, i) => {
+    while (t.length && now - t[0][2] > 700) t.shift();
+    c.fillStyle = i ? css.warn : css.ink;
+    for (const [x, y, at] of t) { c.globalAlpha = 1 - (now - at) / 750; c.beginPath(); c.arc(sx(x), sy(y), 5, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+    if (down[i].on) { c.beginPath(); c.arc(sx(down[i].x), sy(down[i].y), 16, 0, 7); c.fill(); }
+  });
+}
+
+/* --- motion: nominal scale, not calibrated --- */
+const AXES = ["Turn up/down", "Turn left/right", "Roll", "Sideways", "Up/down", "Forward/back"];
+$("imu").innerHTML = [0, 3].map(o => `<div>${[0, 1, 2].map(i => `<p class="val" id="i${o + i}"></p><div class="meter"><b id="m${o + i}"></b></div>`).join("")}</div>`).join("");
+function resetMotion() { motion = AXES.map(() => ({v: 0, lo: 9, hi: -9, ok: false})); }
+function motionFeed() {
+  const d = new DataView(rawRep.buffer), L = LAYOUT[type];
+  motion.forEach((m, i) => {
+    m.v = i < 3 ? d.getInt16(L.gyro + 2 * i, true) / 14.31 : d.getInt16(L.acc + 2 * (i - 3), true) / 8192;
+    if (i < 3) m.ok ||= Math.abs(m.v) >= 120;
+    else { m.lo = Math.min(m.lo, m.v); m.hi = Math.max(m.hi, m.v); m.ok ||= m.hi - m.lo >= .5; }
+  });
+}
+/* a bar from the middle, a = -1..1 */
+function middle(el, a) { a = Math.max(-1, Math.min(1, a)) * 50; el.style.left = Math.min(50, 50 + a) + "%"; el.style.width = Math.abs(a) + "%"; }
+
+/* --- battery: [percent, text] --- */
+function battery(e) {
+  const b = e[type ? 29 : 52], lv = b & 15, pc = Math.min(100, lv * 10 + 5);
+  if (type) {
+    if (!(b & 16)) return [pc, "on battery"];
+    return lv < 10 ? [pc, "charging"] : lv === 10 ? [100, "charging"] : lv === 11 ? [100, "full"] : [null, "charging problem"];
+  }
+  return b >> 4 === 0 ? [pc, "on battery"] : b >> 4 === 1 ? [pc, "charging"] : b >> 4 === 2 ? [100, "full"] : [null, "charging problem"];
+}
+
+(function paint() {
+  requestAnimationFrame(paint);
+  if (!rawRep || !dirty || $("test").hidden) return;
+  dirty = trails.some(t => t.length);
+  const cs = getComputedStyle(document.documentElement), css = {};
+  for (const k of ["line", "acc", "ink", "dim", "warn"]) css[k] = cs.getPropertyValue("--" + k).trim();
+  const on = pressed(outRep), L = LAYOUT[type];
+  for (const k in KEY) {
+    const l = $("k-" + k).classList;
+    l.toggle("on", on.has(k) && k !== "l2" && k !== "r2"); l.toggle("done", rings.has(k));
+  }
+  ["l3", "r3"].forEach((k, i) => $("k-" + k).parentNode.setAttribute("transform", `translate(${part(outRep[2 * i]) * 14} ${part(outRep[2 * i + 1]) * 14})`));
+  for (let i = 0; i < 2; i++) {
+    const a = rawRep[L.trig + i], b = outRep[L.trig + i], h = b / 255 * 30, pc = x => (Math.round(x / 2.55) + "%").padStart(4);
+    $("f" + i).setAttribute("height", h); $("f" + i).setAttribute("y", 40 - h);
+    $("t" + i).style.width = b / 2.55 + "%";
+    $("tv" + i).textContent = `${i ? "R2" : "L2"} sends ${pc(a)} (${a})\n   PS3   ${pc(b)} (${b})${on.has(i ? "r2" : "l2") ? " pressed" : ""}`;
+    drawStick(i, css);
+  }
+  drawTouch(css);
+  motion.forEach((m, i) => {
+    $("i" + i).textContent = `${m.ok ? "✓" : "·"} ${AXES[i].padEnd(16)}${i < 3 ? Math.round(m.v) + " °/s" : m.v.toFixed(2) + " g"}`;
+    $("i" + i).classList.toggle("ok", m.ok);
+    middle($("m" + i), m.v / (i < 3 ? 360 : 1.5));
+  });
+  const [pc, t] = battery(rawRep);
+  $("bat").textContent = `Battery: ${pc === null ? "" : pc + "%, "}${t}`;
+})();
+
+/* --- vibration and lights: only the plain output report, 0x02 or 0x05. Never
+ * the feature reports: some of those change a controller for good. --- */
+async function send(fill) {
+  if (!dev) return;
+  const o = new Uint8Array(type ? 31 : 47);
+  fill(o);
+  try { await dev.sendReport(type ? 5 : 2, o); }
+  catch (e) { if (dev) say("tmsg", "The controller did not take the command: " + e.message, "err"); }
+}
+const rumble = (weak, strong) => send(o => { if (type) { o[0] = 1; o[3] = weak; o[4] = strong; } else { o[0] = 3; o[2] = weak; o[3] = strong; } });
+const light = c => send(o => {
+  if (type) { o[0] = 2; o.set(c, 5); return; }
+  o[1] = 4; o.set(c, 44);
+  if (!lightsInit) { lightsInit = true; o[1] = 0x14; o[43] = 4; o[38] = o[41] = 2; }   /* player 1, end the start animation */
+});
+document.querySelectorAll("[data-v]").forEach(b => b.onclick = async () => {
+  clearTimeout(rumbleTimer);
+  await (+b.dataset.v ? rumble(0, 255) : rumble(255, 0));
+  rumbleTimer = setTimeout(() => rumble(0, 0), 600);
+});
+document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+  clearInterval(lightTimer); lightTimer = 0;
+  if (b.dataset.l !== "p") { light(rgb("#" + b.dataset.l)); return; }
+  let busy = false;
+  lightTimer = setInterval(async () => {
+    if (busy || !rawRep) return;
+    busy = true;
+    await light(lightRgb(v.light[type], performance.now(), Math.min(10, rawRep[type ? 29 : 52] & 15)));
+    busy = false;
+  }, 40);
+});
+async function quiet() {
+  clearInterval(lightTimer); lightTimer = 0;
+  if (rumbleTimer) { clearTimeout(rumbleTimer); rumbleTimer = 0; await rumble(0, 0); }
+}
+addEventListener("pagehide", quiet);
+
+/* --- USB connector --- */
+function stopWiggle() { if (wiggle) clearInterval(wiggle); wiggle = null; $("wiggle").textContent = "Start"; }
+$("wiggle").onclick = () => {
+  if (wiggle) { stopWiggle(); say("wmsg", ""); return; }
+  const end = performance.now() + 20000, tick = () => {
+    const s = Math.ceil((end - performance.now()) / 1000);
+    if (s > 0) say("wmsg", `Move the plug gently: ${s} s`);
+    else { stopWiggle(); say("wmsg", "Passed: the controller stayed connected.", "ok"); }
+  };
+  $("wiggle").textContent = "Stop"; tick(); wiggle = setInterval(tick, 250);
+};</script>
 </body>
 </html>

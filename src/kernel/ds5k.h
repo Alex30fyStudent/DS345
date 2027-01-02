@@ -137,6 +137,7 @@
 
 #ifndef __ASSEMBLER__
 #include "../gesture.h"
+#include "../response.h"
 #ifdef PSL1GHT_PLUGIN
 #include <ppu-types.h>
 #else
@@ -250,7 +251,7 @@ struct ds5p_ctx {
  * ds4p.bin under the upstream plugin, which writes DS4 pairing data at
  * DS4P_CTX_OFF and up before loading that file: everything here ends below. */
 #define DS5G_CTX_OFF   0x1800   /* code must stay below this; starts with ds5g_cfg */
-#define DS5G_CFG_MAGIC 0x4453333543464733ULL /* "DS35CFG3" */
+#define DS5G_CFG_MAGIC 0x4453333543464734ULL /* "DS35CFG4" */
 #define DS5G_MAGIC     0x4453354745535452ULL /* "DS5GESTR" */
 
 struct ds4k_ctx {
@@ -268,7 +269,7 @@ struct ds4k_ctx {
 /* The user's mapping (DS45_MAP_*). The app writes it into the image, so the
  * offsets are fixed: app/template.html and tests/ use them too. */
 struct ds5g_map {
-	u8  click[3];       /* left, center, right third of the touchpad */
+	u8  click[3];       /* left, center, right area of the touchpad */
 	u8  tap[3];
 	u8  swipe[4];       /* up, right, down, left */
 };
@@ -292,12 +293,19 @@ struct ds5g_light {
 	u8  rgb[2][3];
 };
 
+struct ds5g_pad {
+	u8  zone[2];        /* where the center and the right area begin, x / 8 */
+	struct ds45_range stick[2];  /* left, right */
+	struct ds45_range trigger;   /* L2 and R2 */
+};
+
 struct ds5g_cfg {
 	u64 magic;          /* DS5G_CFG_MAGIC, else the payload refuses to install */
 	struct ds5g_map map[2];  /* DualSense, DualShock 4 */
 	u16 swipe_min;      /* touchpad units, both pads are 1920 wide */
 	u16 hold_ms;        /* how long a tap or swipe holds its button */
 	struct ds5g_light light[2];  /* needs ds5k and ds4k built with DS345_LIGHT */
+	struct ds5g_pad pad[2];
 	u32 reserved;
 };
 

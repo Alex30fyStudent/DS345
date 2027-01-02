@@ -32,14 +32,14 @@ there.
 > Use it at your own risk and keep a
 > [recovery USB stick](#if-the-ps3-no-longer-starts-recovery) ready.
 
-## DS345 touchpad mappings
+## The DS345 app
 
 Download [`app/DS345-Mapper.html`](app/DS345-Mapper.html) and open it in a
-browser (it works offline). For the DualSense and the DualShock 4 separately,
-pick a PS3 button for:
+browser (it works offline). On the **Setup** page, for the DualSense and the
+DualShock 4 separately, pick a PS3 button for:
 
-- a click on the left, center or right third of the touchpad
-- a tap on the left, center or right third
+- a click on the left, center or right zone of the touchpad
+- a tap on the left, center or right zone
 - a swipe up, right, down or left
 
 The lightbar of each controller can show the player color (as in DualBridge),
@@ -47,7 +47,26 @@ stay off, show one color, breathe, blink, fade or switch between two colors,
 run a rainbow, or show the battery level. Color, brightness and speed can be
 set, and the page shows a preview.
 
-**Create plugin ZIP** then makes the complete plugin folder with your mapping,
+More settings per controller:
+
+- **Touch zones:** drag the two dividers to make the zones wider or narrower.
+- **Sticks:** a dead zone, and how much of the travel gives 100%. A PS3
+  controller reaches further into the corners than a DualSense; the default of
+  90% makes up for that. 100% changes nothing.
+- **L2 and R2:** a dead zone, and how much of the travel gives 100%.
+
+**Save profile** keeps the settings in a file. **Load a profile** takes that
+file, a plugin ZIP or a `ds5g.bin` from the PS3 (the plugin's settings are in
+`ds5g.bin`, not in the SPRX). Profiles hold no pairing keys.
+
+The **Test** page shows a controller connected to the computer by USB, in Chrome
+or Edge: a PS3 controller with your mapping applied, sticks (also 10x center and
+circularity), L2/R2, touchpad with your zones, vibration, lightbar, battery,
+motion and a USB connector test. **Match DS3 corners** measures your sticks and
+sets their 100% point. The page calculates what the plugin should do; it does
+not read anything from the PS3. The DS3's corner value (88%) is an estimate.
+
+**Create plugin ZIP** on the Setup page then makes the complete plugin folder with your mapping,
 your merged `boot_plugins.txt`, a recovery file and the install steps.
 
 - A finger that has moved more than 80 units (4% of the pad width) never counts
@@ -56,7 +75,9 @@ your merged `boot_plugins.txt`, a recovery file and the install steps.
 - Tested by its owner on one PS3 with CFW: touchpad, lightbar and rumble work.
   qCFW and other consoles are not tested. The compiled code is also tested
   against a simulated kernel (`tests/run_payload.sh`).
-- Mappings and lightbar patterns do not work in PS2 games.
+- None of these settings work in PS2 games.
+- Touch zones, dead zones and the stick range are new and not yet tried on a
+  PS3.
 - A lightbar pattern needs changed builds of `ds5k.bin` and `ds4k.bin`
   (`make -C src/kernel light`). With "Player color" on both controllers the ZIP
   holds DualBridge's original files.
@@ -71,7 +92,14 @@ No Sony SDK is needed. The touch payload and the tests need only Ubuntu packages
 sudo apt install make python3 gcc-powerpc64-linux-gnu qemu-user
 make -C src/kernel touch light PREFIX=powerpc64-linux-gnu- EXTRA_CFLAGS="-mabi=elfv1 -fno-pic -no-pie"
 tests/run_payload.sh
+tests/run_gestures.sh
 ```
+
+Use GCC 13 (the default of Ubuntu 24.04). GCC 15 makes `ds5kl.bin` too big, and
+the build stops.
+
+`python tests/test_app.py` runs the built app in headless Chrome or Edge with a
+fake controller, and checks that it calculates the same as the C code.
 
 The plugin needs [ps3dev](https://github.com/ps3dev/ps3dev) with PSL1GHT from
 after 12 December 2026 (PRX support). `PS3DEV` and `PSL1GHT` must be set:
