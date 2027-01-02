@@ -72,12 +72,11 @@ your merged `boot_plugins.txt`, a recovery file and the install steps.
 - A finger that has moved more than 80 units (4% of the pad width) never counts
   as a tap, even if it returns. A click never also counts as a tap or swipe.
 - The PS button stays the PS button. The mute button is passed on unchanged.
-- Tested by its owner on one PS3 with CFW: touchpad, lightbar and rumble work.
+- Tested by its owner on one PS3 with CFW: touchpad, touch zones, dead
+  zones, stick range, lightbar and rumble work.
   qCFW and other consoles are not tested. The compiled code is also tested
   against a simulated kernel (`tests/run_payload.sh`).
 - None of these settings work in PS2 games.
-- Touch zones, dead zones and the stick range are new and not yet tried on a
-  PS3.
 - A lightbar pattern needs changed builds of `ds5k.bin` and `ds4k.bin`
   (`make -C src/kernel light`). With "Player color" on both controllers the ZIP
   holds DualBridge's original files.
